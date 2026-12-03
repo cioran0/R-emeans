@@ -1,0 +1,25 @@
+{
+  "configurations": [
+    {
+      "name": "Win32-R",
+      "includePath": [
+        "${workspaceFolder}/**",
+        "C:/Program Files/R/R-4.5.2/include",
+        "C:/Program Files/R/R-4.5.2/library/Rcpp/include",
+        //"C:/Users/Micha/AppData/Local/R/win-library/4.5/Rcpp/include",
+        "C:/Users/Micha/AppData/Local/R/win-library/4.5/RcppArmadillo/include",
+        "C:/rtools45/x86_64-w64-mingw32.static.posix/include"
+      ],
+      "defines": [
+        "_WIN32",
+        "NDEBUG",
+        "STRICT_R_HEADERS"
+      ],
+      "compilerPath": "C:/rtools45/x86_64-w64-mingw32.static.posix/bin/g++.exe",
+      "cStandard": "c17",
+      "cppStandard": "gnu++17",
+      "intelliSenseMode": "windows-gcc-x64"
+    }
+  ],
+  "version": 4
+}
