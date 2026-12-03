@@ -99,8 +99,8 @@ arma::uvec assign_batch(const arma::mat& X_b,
   }
 
   for (int i = 0; i < B; ++i) {
-    arma::uword min_idx = 0;
-    double min_val = dists.row(i).min(min_idx);
+    arma::uword min_idx = dists.row(i).index_min();
+    double min_val = dists(i, min_idx);
     labels(i) = min_idx;
     if (out_min_dists != nullptr) {
       (*out_min_dists)(i) = std::max(0.0, min_val);
