@@ -3,10 +3,10 @@ Type: Package
 Title: Exponential Moving Average K-Means Clustering
 Version: 0.1.0
 Authors@R: 
-    person(given = "YourFirstName",
-           family = "YourLastName",
+    person(given = "Michael",
+           family = "Murdoch",
            role = c("aut", "cre"),
-           email = "you@example.com")
+           email = "michael.murdoch@example.com")
 Description: Fast mini-batch k-means clustering using exponential moving average
     (EMA) centroid updates, subsampled 'k-means++' initialization, cosine
     step-size decay, and optional dead-cluster revival. Implemented in C++ via
