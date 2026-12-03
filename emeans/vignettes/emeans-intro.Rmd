@@ -1,0 +1,42 @@
+---
+title: "Introduction to emeans: Fast Mini-Batch K-Means in R"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Introduction to emeans: Fast Mini-Batch K-Means in R}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+## Overview
+
+`emeans` implements Exponential Moving Average K-Means in C++ via
+`RcppArmadillo`, pairing subsampled `k-means++` initialization with
+cosine-annealed EMA mini-batch updates and an exact unweighted finalization pass.
+
+## Quickstart & Outlier Resistance
+
+```{r example}
+library(emeans)
+
+set.seed(101)
+X <- rbind(
+  matrix(rnorm(2000 * 6, mean = 0, sd = 0.5), ncol = 6),
+  matrix(rnorm(2000 * 6, mean = 8, sd = 0.5), ncol = 6),
+  matrix(rnorm(15 * 6, mean = 50, sd = 0.1), ncol = 6)
+)
+
+km_lloyd <- stats::kmeans(X, centers = 3, nstart = 5)
+em_safe  <- emeans(X, n_clusters = 3, n_epochs = 3, random_state = 7)
+em_paper <- emeans(X, n_clusters = 3, n_epochs = 3, init = "random",
+                   revival_threshold = NULL, random_state = 7)
+
+data.frame(
+  method  = c("stats::kmeans", "emeans (default)", "emeans (paper recipe)"),
+  inertia = round(c(km_lloyd$tot.withinss, em_safe$inertia, em_paper$inertia), 2),
+  splits  = c(NA_integer_, em_safe$n_splits, em_paper$n_splits)
+)
+```

@@ -1,0 +1,3 @@
+setwd("emeans")
+pkgbuild::check_build_tools(debug = TRUE)
+pkgbuild::compile_dll()

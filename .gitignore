@@ -1,0 +1,17 @@
+# Compiled C++ object files & Windows/Unix shared libraries
+src/*.o
+src/*.so
+src/*.dll
+src/*.dylib
+src/symbols.rds
+
+# R build & check artifacts
+*.Rcheck/
+*.tar.gz
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+
+# Built vignette artifacts (generated on the fly during R CMD build)
+inst/doc/
