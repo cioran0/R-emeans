@@ -1,5 +1,5 @@
 # emeans
-
+# Additional line
 Exponential Moving Average K-Means (`emeans`) for R, backed by `RcppArmadillo` and `RhpcBLASctl`.
 
 ```r
