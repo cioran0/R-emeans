@@ -8,7 +8,7 @@
 Fast mini-batch k-means clustering using exponential moving average (EMA) centroid updates, subsampled 'k-means++' initialization, cosine step-size decay, and optional dead-cluster revival. Implemented in C++ via 'RcppArmadillo' with BLAS thread management via 'RhpcBLASctl'.
 }
 \author{
-\strong{Maintainer}: Michael Murdoch \email{michael.murdoch@example.com}
+\strong{Maintainer}: Michael Murdoch \email{michaelmurdoch0@gmail.com}
 
 }
 \keyword{internal}

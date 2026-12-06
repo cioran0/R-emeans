@@ -6,7 +6,7 @@ Authors@R:
     person(given = "Michael",
            family = "Murdoch",
            role = c("aut", "cre"),
-           email = "michael.murdoch@example.com")
+           email = "michaelmurdoch0@gmail.com")
 Description: Fast mini-batch k-means clustering using exponential moving average
     (EMA) centroid updates, subsampled 'k-means++' initialization, cosine
     step-size decay, and optional dead-cluster revival. Implemented in C++ via
