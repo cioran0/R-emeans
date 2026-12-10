@@ -16,3 +16,6 @@ src/symbols.rds
 # Built vignette artifacts (generated on the fly during R CMD build)
 inst/doc/
 .vscode/
+
+#Exclude docs - WIP
+docs/
