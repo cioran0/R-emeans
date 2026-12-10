@@ -21,7 +21,8 @@
 \newcommand{\argmin}{\operatorname{arg\,min}}
 
 \title{e-means vs.\ Lloyd's k-means,\\ and the R package \texttt{emeans}}
-\author{Technical note}
+\author{Michael Murdoch \\
+        \small\href{https://github.com/cioran0}{github.com/cioran0}}
 \date{\today}
 
 \begin{document}
@@ -99,6 +100,81 @@ $S_j \leftarrow S_j + s_j$, $N_j \leftarrow N_j + n_j$, so the centroid is the
 uniform mean of every point ever assigned to it --- including points assigned
 under earlier, poorly positioned centroids.  e-means replaces this history
 with a forgetting rule.
+
+% ---------------------------------------------------------------------------
+\section{Hartigan--Wong: the default \texttt{kmeans} in R}
+\label{sec:hartiganwong}
+
+R's \texttt{stats::kmeans} does \emph{not} run Lloyd by default: it runs the
+Hartigan--Wong algorithm \cite{hartigan1979} (\texttt{algorithm =
+"Hartigan-Wong"}), a per-point, greedy local search on the exact objective
+\eqref{eq:mse}.  Centroid statistics are maintained incrementally (as in
+MacQueen), but each single-point move is accepted only if it strictly reduces
+the total within-cluster sum of squares.  For a point $x_i$ currently in
+cluster $l$ (of size $n_l$) and its next-nearest cluster $j$ (of size $n_j$),
+the move $i: l \to j$ is made whenever
+\begin{equation}
+  \frac{n_l}{n_l - 1}\,\bigl\lVert x_i - \bar{x}_{l \setminus i} \bigr\rVert^2
+  \;>\;
+  \frac{n_j}{n_j + 1}\,\lVert x_i - c_j \rVert^2 ,
+  \label{eq:hwmove}
+\end{equation}
+where $\bar{x}_{l \setminus i}$ is cluster $l$'s centroid after removing
+$x_i$.  The sweep is repeated (``quick transfer'') until no beneficial move
+remains, so the objective is monotonically non-increasing and the algorithm
+typically reaches a better local minimum than batch Lloyd for the same number
+of data touches --- which makes it a sensible default at small scale.
+
+\begin{algorithm}[htbp]
+  \caption{Hartigan--Wong (\texttt{stats::kmeans} default)}
+  \label{alg:hw}
+  \begin{algorithmic}[1]
+    \State seed centroids; assign all points once; maintain exact $S_j, N_j$
+    \Repeat
+      \State \emph{optimal transfer}: for each point $i$ in cluster $l$, let
+             $j$ be the next-nearest centroid; move $i: l \to j$ when
+             \eqref{eq:hwmove} holds, updating $S_l, N_l, S_j, N_j$ immediately
+      \State \emph{quick transfer}: re-sweep points until no move is
+             beneficial (bounded number of sweeps)
+    \Until{no changes or \texttt{max.iter} reached (R default: $10$)}
+    \State \Return $C$, labels, within-cluster sums of squares
+  \end{algorithmic}
+\end{algorithm}
+
+\paragraph{Hartigan--Wong vs.\ e-means.}
+The two algorithms sit at opposite ends of the update-granularity spectrum:
+\begin{itemize}
+  \item \textbf{Granularity.}  HW makes deterministic, single-point moves with
+        exact objective accounting (each move is reverted unless it strictly
+        helps).  e-means makes stochastic batched EMA updates \eqref{eq:ema}
+        with no per-point accounting --- noise is used deliberately to escape
+        poor local minima, and the exact-mean finalization pass restores an
+        exact solution at the end.
+  \item \textbf{Throughput.}  HW's per-point loop is scalar-bound: $O(nk)$
+        distance evaluations per sweep with $O(d)$ bookkeeping per move, and
+        it cannot batch work into BLAS GEMMs the way Lloyd's or e-means'
+        assignment steps can.  On large problems a HW sweep is therefore the
+        slowest of the three per data touch; R's default \texttt{max.iter}
+        of $10$ plus occasional ``Quick-Transfer'' cycling warnings cap its
+        practical quality at modest scale.
+  \item \textbf{Seed sensitivity.}  HW remains a descent method: with an
+        unlucky start it strands or duplicates centroids just as Lloyd does,
+        so R users compensate with \texttt{nstart}, and each restart consumes
+        the global RNG state.  e-means' mini-batch noise plus k-means++
+        seeding attains similar robustness in a single pass with low
+        seed-to-seed variance ($0$--$5\%$ of starts stuck on the paper's toy
+        problems, vs.\ $15$--$62\%$ for Lloyd).
+  \item \textbf{Where HW wins.}  At small $n\,k\,d$ a single HW call with a
+        few restarts is essentially instant and often reaches very good
+        minima --- for small, clean data it remains a fine choice.  e-means'
+        advantages there are compositional (RNG-state restoration,
+        deterministic given \texttt{random\_state}, outlier-safe defaults)
+        rather than speed.
+  \item \textbf{Benchmark baseline.}  The \texttt{emeans} test suite compares
+        inertia against \texttt{stats::kmeans(..., nstart = 5)} --- i.e.,
+        against Hartigan--Wong, R's default --- and requires the e-means fit
+        to land within $2.5\%$ of it.
+\end{itemize}
 
 % ---------------------------------------------------------------------------
 \section{e-means (Bessa et al., 2026; Faiss reference implementation)}
@@ -352,6 +428,12 @@ S.~Lloyd.
 \newblock Least squares quantization in PCM.
 \newblock \emph{IEEE Transactions on Information Theory}, 28(2):129--137,
 1982 (circulated as a Bell Labs technical note since 1957).
+
+\bibitem{hartigan1979}
+J.~A.~Hartigan and M.~A.~Wong.
+\newblock Algorithm AS 136: a k-means clustering algorithm.
+\newblock \emph{Journal of the Royal Statistical Society, Series C (Applied
+Statistics)}, 28(1):100--108, 1979.
 
 \bibitem{macqueen1967}
 J.~MacQueen.
