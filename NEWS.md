@@ -1,4 +1,4 @@
-# emeans 0.1.0
+# emeansR 0.1.0
 
 * Initial CRAN release.
 * Implemented `emeans()`, a C++ (`RcppArmadillo`) mini-batch k-means clustering

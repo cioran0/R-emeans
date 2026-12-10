@@ -1,4 +1,4 @@
 library(testthat)
-library(emeans)
+library(emeansR)
 
-test_check("emeans")
+test_check("emeansR")

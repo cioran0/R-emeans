@@ -1,8 +1,8 @@
 ---
-title: "Introduction to emeans: Fast Mini-Batch K-Means in R"
+title: "Introduction to emeansR: Fast Mini-Batch K-Means in R"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Introduction to emeans: Fast Mini-Batch K-Means in R}
+  %\VignetteIndexEntry{Introduction to emeansR: Fast Mini-Batch K-Means in R}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -13,14 +13,14 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 ## Overview
 
-`emeans` implements Exponential Moving Average K-Means in C++ via
+`emeansR` implements Exponential Moving Average K-Means in C++ via
 `RcppArmadillo`, pairing subsampled `k-means++` initialization with
 cosine-annealed EMA mini-batch updates and an exact unweighted finalization pass.
 
 ## Quickstart & Outlier Resistance
 
 ```{r example}
-library(emeans)
+library(emeansR)
 
 set.seed(101)
 X <- rbind(

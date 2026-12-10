@@ -13,7 +13,7 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 
 // emeans_cpp
 List emeans_cpp(const arma::mat& X, int k, double n_epochs, std::string init_mode, arma::mat init_centers, int batch_size, double alpha0, double revival_threshold);
-RcppExport SEXP _emeans_emeans_cpp(SEXP XSEXP, SEXP kSEXP, SEXP n_epochsSEXP, SEXP init_modeSEXP, SEXP init_centersSEXP, SEXP batch_sizeSEXP, SEXP alpha0SEXP, SEXP revival_thresholdSEXP) {
+RcppExport SEXP _emeansR_emeans_cpp(SEXP XSEXP, SEXP kSEXP, SEXP n_epochsSEXP, SEXP init_modeSEXP, SEXP init_centersSEXP, SEXP batch_sizeSEXP, SEXP alpha0SEXP, SEXP revival_thresholdSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -31,11 +31,11 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_emeans_emeans_cpp", (DL_FUNC) &_emeans_emeans_cpp, 8},
+    {"_emeansR_emeans_cpp", (DL_FUNC) &_emeansR_emeans_cpp, 8},
     {NULL, NULL, 0}
 };
 
-RcppExport void R_init_emeans(DllInfo *dll) {
+RcppExport void R_init_emeansR(DllInfo *dll) {
     R_registerRoutines(dll, NULL, CallEntries, NULL, NULL);
     R_useDynamicSymbols(dll, FALSE);
 }

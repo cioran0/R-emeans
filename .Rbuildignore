@@ -5,3 +5,10 @@
 ^\.github$
 ^tools$
 ^docs$
+^\.vscode$
+^setup\.R$
+^set_debug$
+^set_debug\.R$
+^cleaner\.r$
+^fileHere\.r$
+^installStuff\.r$

@@ -1,4 +1,4 @@
-# emeans
+# emeansR
 
 **Exponential Moving Average K-Means for R** — a CPU implementation of
 [e-means](https://e-means.github.io/) (Bessa et al., 2026), backed by
@@ -23,7 +23,7 @@ GPU, no Faiss, no Python.
 ## Quickstart
 
 ```r
-library(emeans)
+library(emeansR)
 
 # Any numeric matrix or data.frame; must not contain NA/NaN/Inf
 X <- matrix(rnorm(10000 * 16), ncol = 16)

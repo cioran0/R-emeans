@@ -1,6 +1,6 @@
-Package: emeans
+Package: emeansR
 Type: Package
-Title: Exponential Moving Average K-Means Clustering
+Title: Exponential Moving Average (e-Means) K-Means Clustering
 Version: 0.1.0
 Authors@R: 
     person(given = "Michael",
@@ -10,15 +10,17 @@ Authors@R:
 Description: Fast mini-batch k-means clustering using exponential moving average
     (EMA) centroid updates, subsampled 'k-means++' initialization, cosine
     step-size decay, and optional dead-cluster revival. Implemented in C++ via
-    'RcppArmadillo' with BLAS thread management via 'RhpcBLASctl'.
+    'RcppArmadillo' with BLAS thread management via 'RhpcBLASctl'. Tailored for
+    CPU use: fitted scaling-law batch and step sizes, outlier-safe defaults
+    ('k-means++' subsample seeding with revival off), and variance-aware
+    cluster revival when enabled.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
 Imports:
     Rcpp,
-    RhpcBLASctl,
-    stats
+    RhpcBLASctl
 LinkingTo:
     Rcpp,
     RcppArmadillo
