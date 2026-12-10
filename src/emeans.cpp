@@ -193,13 +193,80 @@ List emeans_cpp(const arma::mat& X,
           if (N(j) < cutoff) {
             arma::uword donor = N.index_max();
             if (donor != static_cast<arma::uword>(j) && N(donor) > 2.0 * cutoff) {
-              arma::rowvec eps(d);
-              for (int col = 0; col < d; ++col) {
-                eps(col) = R::rnorm(0.0, 1e-3);
-              }
               arma::rowvec donor_c = C.row(donor);
-              C.row(donor) = donor_c + eps;
-              C.row(j)     = donor_c - eps;
+
+              // Gather the points of the current batch assigned to the donor
+              // (labels were computed at the start of this step). The split is
+              // oriented along the donor's leading variance direction, with
+              // separation set to the RMS projection of its points.
+              std::vector<arma::uword> donor_rows;
+              donor_rows.reserve(static_cast<size_t>(B));
+              for (int i = 0; i < B; ++i) {
+                if (labels(i) == donor) {
+                  donor_rows.push_back(static_cast<arma::uword>(i));
+                }
+              }
+
+              bool split_ok = false;
+              arma::rowvec direction(d, arma::fill::zeros);
+              double delta = 0.0;
+
+              const int m_donor = static_cast<int>(donor_rows.size());
+              if (m_donor >= 2) {
+                arma::mat Xd(m_donor, d);
+                for (int r = 0; r < m_donor; ++r) {
+                  Xd.row(r) = X_b.row(donor_rows[static_cast<size_t>(r)]);
+                }
+                Xd.each_row() -= donor_c;
+
+                // Power iteration for the top eigenvector of Xd' * Xd without
+                // forming the d x d scatter matrix explicitly.
+                arma::vec v(d);
+                for (int col = 0; col < d; ++col) {
+                  v(col) = R::rnorm(0.0, 1.0);
+                }
+                double v_norm = arma::norm(v);
+                if (!(v_norm > 0.0)) {
+                  v.zeros();
+                  v(0) = 1.0;
+                } else {
+                  v /= v_norm;
+                }
+                for (int it = 0; it < 20; ++it) {
+                  arma::vec Av = Xd.t() * (Xd * v);
+                  double av_norm = arma::norm(Av);
+                  if (!(av_norm > 0.0) || !std::isfinite(av_norm)) {
+                    break;
+                  }
+                  v = Av / av_norm;
+                }
+
+                arma::vec proj = Xd * v;
+                double rms = std::sqrt(std::max(0.0, arma::dot(proj, proj) / static_cast<double>(m_donor)));
+                if (rms > 0.0 && std::isfinite(rms) && v.is_finite()) {
+                  direction = v.t();
+                  delta = rms;
+                  split_ok = true;
+                }
+              }
+
+              if (!split_ok) {
+                // Fallback: isotropic perturbation scaled by the RMS centroid
+                // radius so the magnitude adapts to the scale of the data.
+                double rms_radius = std::sqrt(std::max(0.0, arma::mean(arma::sum(arma::square(C), 1))));
+                double sigma = 0.01 * rms_radius;
+                if (!(sigma > 0.0) || !std::isfinite(sigma)) {
+                  sigma = 1e-3;
+                }
+                for (int col = 0; col < d; ++col) {
+                  direction(col) = R::rnorm(0.0, sigma);
+                }
+                delta = 1.0;
+              }
+
+              arma::rowvec offset = delta * direction;
+              C.row(donor) = donor_c + offset;
+              C.row(j)     = donor_c - offset;
 
               double half_mass = 0.5 * N(donor);
               N(donor) = half_mass;

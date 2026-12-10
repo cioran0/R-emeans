@@ -89,3 +89,50 @@ test_that("edge cases, S3 methods, and RhpcBLASctl thread restoration work", {
   expect_identical(RhpcBLASctl::blas_get_num_procs(), orig_blas)
   expect_identical(RhpcBLASctl::omp_get_max_threads(), orig_omp)
 })
+
+test_that("fitted scaling laws set batch_size and alpha0 exactly per the paper formulas", {
+  n <- 5000L
+  k <- 16L
+  T_epochs <- 3
+  set.seed(707)
+  X10 <- matrix(rnorm(n * 10), ncol = 10)   # d = 10 -> quality law via auto
+  X32 <- matrix(rnorm(n * 32), ncol = 32)   # d = 32 -> throughput law via auto
+
+  fit_q <- emeans(X10, n_clusters = k, n_epochs = T_epochs, random_state = 1)
+  b_q <- max(1L, min(n, round(0.0044 * k^0.13 * n^0.88 * T_epochs^0.81)))
+  a_q <- min(1, 0.824 * k^(-0.46) * b_q^0.90 * n^(-0.45) * T_epochs^(-0.11))
+  expect_equal(fit_q$batch_size, b_q)
+  expect_equal(fit_q$alpha0, a_q, tolerance = 1e-12)
+
+  fit_t <- emeans(X32, n_clusters = k, n_epochs = T_epochs, random_state = 1)
+  b_t <- max(1L, min(n, round(0.035 * k^0.13 * n^0.88 * T_epochs^0.81)))
+  a_t <- min(1, 0.824 * k^(-0.46) * b_t^0.90 * n^(-0.45) * T_epochs^(-0.11))
+  expect_equal(fit_t$batch_size, b_t)
+  expect_equal(fit_t$alpha0, a_t, tolerance = 1e-12)
+})
+
+test_that("law clipping handles tiny data and explicit overrides still win", {
+  set.seed(808)
+  X_small <- matrix(rnorm(30 * 4), ncol = 4)  # law value < 1 -> clipped to 1
+  fit_small <- emeans(X_small, n_clusters = 2L, n_epochs = 2, random_state = 1)
+  expect_equal(fit_small$batch_size, 1L)
+  expect_true(fit_small$alpha0 > 0 && fit_small$alpha0 <= 1)
+
+  X <- matrix(rnorm(2000 * 6), ncol = 6)
+  fit_ovr <- emeans(X, n_clusters = 5L, batch_size = 50L, alpha0 = 0.3, random_state = 1)
+  expect_equal(fit_ovr$batch_size, 50L)
+  expect_equal(fit_ovr$alpha0, 0.3)
+})
+
+test_that("variance-aware revival runs, splits, and yields finite results", {
+  set.seed(909)
+  main  <- cbind(rnorm(2000, sd = 3), rnorm(2000, sd = 0.3))  # elongated along x
+  speck <- cbind(rnorm(20, mean = 40, sd = 0.2), rnorm(20, sd = 0.2))
+  X <- rbind(main, speck)
+
+  fit <- emeans(X, n_clusters = 3L, n_epochs = 5, init = "random",
+                revival_threshold = 0.1, random_state = 11)
+  expect_true(all(is.finite(fit$cluster_centers)))
+  expect_true(is.finite(fit$inertia))
+  expect_true(fit$n_splits >= 1L)
+})

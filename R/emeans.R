@@ -11,14 +11,24 @@
 #' @param init Initialization method: \code{"k-means++"} (on a subsample of
 #'   \code{max(10000, 20 * k)} rows), \code{"random"}, or a numeric matrix of
 #'   shape \code{(n_clusters, ncol(x))} (default: \code{"k-means++"}).
-#' @param batch_size Optional integer override for mini-batch size.
+#' @param batch_size Optional integer override for mini-batch size. When
+#'   \code{NULL} (default), the mini-batch size follows the fitted scaling law
+#'   \code{B = round(c_B * k^0.13 * n^0.88 * T^0.81)} clipped to \code{[1, n]},
+#'   with \code{T = n_epochs} and \code{c_B = 0.0044} (quality law) or
+#'   \code{0.035} (throughput law).
 #' @param alpha0 Optional numeric override for peak EMA step size in \code{(0, 1]}.
+#'   When \code{NULL} (default), it follows the fitted law
+#'   \code{min(0.824 * k^-0.46 * B^0.90 * n^-0.45 * T^-0.11, 1)}, evaluated at
+#'   the effective batch size \code{B}.
 #' @param batch_law Scaling law for automatic \code{batch_size} and \code{alpha0}:
 #'   \code{"auto"} (selects \code{"quality"} when \code{ncol(x) <= 16}, else
 #'   \code{"throughput"}), \code{"quality"}, or \code{"throughput"}.
 #' @param revival_threshold Numeric threshold as a fraction of mean cluster
 #'   mass below which a cluster is split/revived. Default \code{0.0} disables
 #'   revival; \code{NULL} applies the paper/Faiss rule (\code{0.1} of mean mass).
+#'   Revived clusters are split along the donor's leading variance direction,
+#'   separated by the donor's projected spread, with a scale-aware isotropic
+#'   fallback when the direction cannot be estimated.
 #' @param random_state Optional numeric/integer RNG seed. Restores the caller's
 #'   \code{.Random.seed} on exit.
 #' @param n_threads Integer number of BLAS/OpenMP threads to use during fitting
@@ -80,12 +90,11 @@ emeans <- function(x,
   }
 
   if (is.null(batch_size)) {
-    if (batch_law == "quality") {
-      raw_bs <- round(max(128, min(n, 16 * k)))
-    } else {
-      raw_bs <- round(max(256, min(n, 64 * k, sqrt(n) * 4)))
-    }
-    batch_size <- as.integer(max(1L, min(n, raw_bs)))
+    # Fitted scaling laws (Bessa et al. 2026 / Faiss constants):
+    # B = c_B * k^0.13 * n^0.88 * T^0.81, clipped to [1, n].
+    c_b <- if (batch_law == "quality") 0.0044 else 0.035
+    raw_bs <- c_b * k^0.13 * n^0.88 * n_epochs^0.81
+    batch_size <- as.integer(max(1L, min(n, round(raw_bs))))
   } else {
     if (!is.numeric(batch_size) || length(batch_size) != 1L || is.na(batch_size) || batch_size < 1) {
       stop("`batch_size` must be a positive integer.", call. = FALSE)
@@ -94,12 +103,12 @@ emeans <- function(x,
   }
 
   if (is.null(alpha0)) {
-    n_batches_per_epoch <- max(1.0, n / batch_size)
-    if (batch_law == "quality") {
-      alpha0 <- min(0.5, max(0.02, 2.0 / sqrt(n_batches_per_epoch)))
-    } else {
-      alpha0 <- min(0.8, max(0.05, 4.0 / sqrt(n_batches_per_epoch)))
-    }
+    # Fitted step law evaluated at the effective batch size B:
+    # alpha0 = min(0.824 * k^-0.46 * B^0.90 * n^-0.45 * T^-0.11, 1).
+    alpha0 <- as.numeric(min(
+      1,
+      0.824 * k^(-0.46) * batch_size^0.90 * n^(-0.45) * n_epochs^(-0.11)
+    ))
   } else {
     alpha0 <- as.numeric(alpha0)
     if (length(alpha0) != 1L || is.na(alpha0) || alpha0 <= 0 || alpha0 > 1) {
