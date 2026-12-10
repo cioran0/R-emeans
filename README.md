@@ -81,6 +81,8 @@ time; from roughly `10^9` upward, expect multi-x speedups versus
 multi-start `stats::kmeans` at within about 1–2% of its loss. See
 `vignettes/emeans-intro.Rmd` for a worked outlier-resistance example.
 
+**Algorithm deep-dive**: [emeans-vs-kmeans.pdf](https://github.com/cioran0/miscdocs/blob/main/emeans-vs-kmeans.pdf) — Lloyd vs. Hartigan–Wong vs. e-means vs. this package.
+
 ## Crediting
 
 The algorithm and scaling laws are from:

@@ -1,6 +1,6 @@
 ## Initial Submission
 
-First-time submission of `emeans` (v0.1.0).
+Initial submission of emeansR, an R implementation of e-means (Bessa et al., 2026) with CPU-oriented and outlier-robust defaults.
 
 ## Test Environments
 
