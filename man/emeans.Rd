@@ -29,9 +29,16 @@ emeans(
 \code{max(10000, 20 * k)} rows), \code{"random"}, or a numeric matrix of
 shape \code{(n_clusters, ncol(x))} (default: \code{"k-means++"}).}
 
-\item{batch_size}{Optional integer override for mini-batch size.}
+\item{batch_size}{Optional integer override for mini-batch size. When
+\code{NULL} (default), the mini-batch size follows the fitted scaling law
+\code{B = round(c_B * k^0.13 * n^0.88 * T^0.81)} clipped to \code{[1, n]},
+with \code{T = n_epochs} and \code{c_B = 0.0044} (quality law) or
+\code{0.035} (throughput law).}
 
-\item{alpha0}{Optional numeric override for peak EMA step size in \code{(0, 1]}.}
+\item{alpha0}{Optional numeric override for peak EMA step size in \code{(0, 1]}.
+When \code{NULL} (default), it follows the fitted law
+\code{min(0.824 * k^-0.46 * B^0.90 * n^-0.45 * T^-0.11, 1)}, evaluated at
+the effective batch size \code{B}.}
 
 \item{batch_law}{Scaling law for automatic \code{batch_size} and \code{alpha0}:
 \code{"auto"} (selects \code{"quality"} when \code{ncol(x) <= 16}, else
@@ -39,7 +46,10 @@ shape \code{(n_clusters, ncol(x))} (default: \code{"k-means++"}).}
 
 \item{revival_threshold}{Numeric threshold as a fraction of mean cluster
 mass below which a cluster is split/revived. Default \code{0.0} disables
-revival; \code{NULL} applies the paper/Faiss rule (\code{0.1} of mean mass).}
+revival; \code{NULL} applies the paper/Faiss rule (\code{0.1} of mean mass).
+Revived clusters are split along the donor's leading variance direction,
+separated by the donor's projected spread, with a scale-aware isotropic
+fallback when the direction cannot be estimated.}
 
 \item{random_state}{Optional numeric/integer RNG seed. Restores the caller's
 \code{.Random.seed} on exit.}
